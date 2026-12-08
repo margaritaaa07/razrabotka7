@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  service1:
+    build: ./service
+    environment:
+      INSTANCE_ID: service-1
+      PORT: "5001"
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/appdb
+      COUNTER_STORAGE: db
+      ENABLE_JOB: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["5001"]
+
+  service2:
+    build: ./service
+    environment:
+      INSTANCE_ID: service-2
+      PORT: "5002"
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/appdb
+      COUNTER_STORAGE: db
+      ENABLE_JOB: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["5002"]
+
+  service3:
+    build: ./service
+    environment:
+      INSTANCE_ID: service-3
+      PORT: "5003"
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/appdb
+      COUNTER_STORAGE: db
+      ENABLE_JOB: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["5003"]
+
+  balancer:
+    build: ./balancer
+    ports:
+      - "8080:8000"
+    depends_on:
+      - service1
+      - service2
+      - service3
+
+volumes:
+  pgdata:
